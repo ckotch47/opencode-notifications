@@ -6,6 +6,7 @@
  */
 
 const { Command, MenuItem, Panel, Plugin, TitlebarItem } = require("@opencode/plugin/gui")
+const { Schema } = require("effect")
 const { createEffect, createSignal, onCleanup } = require("solid-js")
 
 const EVENT_TYPES = [
@@ -34,6 +35,7 @@ const i18n = {
     "alert.mcpAuth": "Sign-in required",
     "alert.mcpFailed": "MCP server failed",
     "refresh": "Refresh",
+    "inbox.readAll": "Mark all read",
     "toast.noSession": "Open a session to see notifications",
   },
   ru: {
@@ -49,6 +51,7 @@ const i18n = {
     "alert.mcpAuth": "Нужен вход",
     "alert.mcpFailed": "MCP-сервер упал",
     "refresh": "Обновить",
+    "inbox.readAll": "Прочитать все",
     "toast.noSession": "Откройте сессию, чтобы увидеть уведомления",
   },
 }
@@ -106,7 +109,7 @@ async function collectAlerts(ctx) {
         if (session.outcome !== "failed") continue
         if (session.time && session.time.updated && session.time.updated < recent) continue
         alerts.push({
-          id: `failed:${id}:${session.id}`,
+          id: `failed:${id}:${session.id}:${session.time && session.time.updated ? session.time.updated : ""}`,
           kind: "failed",
           server: id,
           sessionID: session.id,
@@ -153,7 +156,7 @@ function openAlert(ctx, alert) {
   ctx.tabs.open({ server: alert.server, id: alert.sessionID }, { focus: true })
 }
 
-function renderPanel(ctx, alerts, reload) {
+function renderPanel(ctx, unread, reload, markRead, markAll) {
   const root = el("div", {
     class: "flex h-full min-h-0 flex-col",
     style: "background: var(--v2-background-bg-base);",
@@ -171,20 +174,32 @@ function renderPanel(ctx, alerts, reload) {
     },
     el("span", { text: "↻" }),
   )
+  const readAll = el(
+    "button",
+    {
+      type: "button",
+      class: "flex h-6 shrink-0 items-center rounded-[6px] px-1.5 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover",
+      title: ctx.t("inbox.readAll"),
+      onclick: () => markAll(),
+    },
+    el("span", { text: ctx.t("inbox.readAll") }),
+  )
   root.append(
     el(
       "div",
       { class: "flex shrink-0 items-center gap-2 px-2 pb-1 pt-2" },
       el("div", { class: "min-w-0 flex-1 truncate px-1 text-[13px] font-medium text-v2-text-text-base", text: ctx.t("inbox.title") }),
       count,
+      readAll,
       refresh,
     ),
     list,
   )
 
   createEffect(() => {
-    const items = alerts()
+    const items = unread()
     count.textContent = items.length ? String(items.length) : ""
+    readAll.style.display = items.length ? "flex" : "none"
     list.replaceChildren()
     if (!items.length) {
       list.append(el("div", { class: "px-1 py-2 text-[12px] text-v2-text-text-faint", text: ctx.t("inbox.empty") }))
@@ -205,7 +220,10 @@ function renderPanel(ctx, alerts, reload) {
           {
             type: "button",
             class: "flex w-full items-start gap-2 rounded-[6px] px-1.5 py-1.5 text-left hover:bg-v2-overlay-simple-overlay-hover",
-            onclick: () => openAlert(ctx, alert),
+            onclick: () => {
+              markRead(alert.id)
+              openAlert(ctx, alert)
+            },
           },
           el("span", {
             class: "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-medium",
@@ -251,8 +269,38 @@ function openInbox(ctx) {
 
 module.exports = Plugin.define({
   i18n,
+  stores: {
+    inbox: {
+      scope: "global",
+      schema: Schema.Struct({ data: Schema.String }),
+      initial: { data: "" },
+    },
+  },
   setup(ctx) {
     const [alerts, setAlerts] = createSignal([])
+    const inbox = ctx.stores.inbox
+    const readIds = () => {
+      try {
+        const parsed = JSON.parse(inbox.value && inbox.value.data ? inbox.value.data : "{}")
+        return new Set(Array.isArray(parsed.read) ? parsed.read : [])
+      } catch {
+        return new Set()
+      }
+    }
+    const markRead = (id) => {
+      const ids = readIds()
+      ids.add(id)
+      inbox.set({ data: JSON.stringify({ read: [...ids].slice(-500) }) })
+    }
+    const markAll = () => {
+      const ids = readIds()
+      for (const alert of alerts()) ids.add(alert.id)
+      inbox.set({ data: JSON.stringify({ read: [...ids].slice(-500) }) })
+    }
+    const unread = () => {
+      const ids = readIds()
+      return alerts().filter((alert) => !ids.has(alert.id))
+    }
     const controller = new AbortController()
     const started = new Set()
     let timer
@@ -294,11 +342,11 @@ module.exports = Plugin.define({
       region: "side",
       width: 320,
       list: () => [{ id: "inbox", title: ctx.t("inbox.title") }],
-      render: () => renderPanel(ctx, alerts, () => void refreshAlerts(ctx, setAlerts)),
+      render: () => renderPanel(ctx, unread, () => void refreshAlerts(ctx, setAlerts), markRead, markAll),
     }))
 
     ctx.add(TitlebarItem, () => {
-      const items = alerts()
+      const items = unread()
       return {
         id: "inbox",
         label: items.length ? String(items.length) : "",

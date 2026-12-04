@@ -9,6 +9,9 @@ const { Command, MenuItem, Panel, Plugin, TitlebarItem } = require("@opencode/pl
 const { Schema } = require("effect")
 const { createEffect, createSignal, onCleanup } = require("solid-js")
 
+const BELL_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none"><path d="M8 2.25a3.75 3.75 0 0 0-3.75 3.75v3l-1.1 2.25h9.7L11.75 9V6A3.75 3.75 0 0 0 8 2.25Z" stroke="currentColor" stroke-linejoin="round"/><path d="M6.5 13.25a1.55 1.55 0 0 0 3 0" stroke="currentColor" stroke-linecap="round"/></svg>'
+
 const EVENT_TYPES = [
   "permission.asked",
   "permission.replied",
@@ -198,7 +201,7 @@ function renderPanel(ctx, unread, reload, markRead, markAll) {
 
   createEffect(() => {
     const items = unread()
-    count.textContent = items.length ? String(items.length) : ""
+    count.textContent = String(items.length)
     readAll.style.display = items.length ? "flex" : "none"
     list.replaceChildren()
     if (!items.length) {
@@ -269,6 +272,7 @@ function openInbox(ctx) {
 
 module.exports = Plugin.define({
   i18n,
+  icons: { inbox: BELL_ICON },
   stores: {
     inbox: {
       scope: "global",
@@ -351,7 +355,7 @@ module.exports = Plugin.define({
         id: "inbox",
         label: items.length ? String(items.length) : "",
         title: ctx.t("inbox.title"),
-        icon: "notifications",
+        icon: items.length ? "notifications" : ctx.icons.inbox,
         run: () => openInbox(ctx),
       }
     })

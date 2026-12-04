@@ -1,0 +1,20 @@
+{
+  "name": "opencode-notifications",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Attention and MCP notifications for OpenCode Desktop",
+  "keywords": ["opencode", "opencode-plugin", "notifications", "inbox", "mcp"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ckotch47/opencode-notifications.git"
+  },
+  "exports": {
+    "./gui-experimental": "./gui-experimental.cjs"
+  },
+  "scripts": {
+    "test": "node test/notifications.test.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

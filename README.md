@@ -1,0 +1,44 @@
+# opencode-notifications
+
+Небольшой центр уведомлений для OpenCode Desktop: подтверждения, упавшие сессии и проблемы MCP.
+
+В заголовке окна появляется иконка с количеством; клик открывает панель **Notifications**. Команда `/inbox` делает то же.
+
+## Что собирает
+
+- **Approval required** — заявки на подтверждение от сессий;
+- **Session failed** — сессии с `outcome: failed` за последние 7 дней;
+- **MCP** — серверы в состоянии `failed` или `needs_auth`.
+
+Клик по сессии открывает её вкладку; клик по MCP открывает **Settings → Servers**.
+
+Обновление событийное: подписка на `permission.*`, `session.idle`, `session.status`, `session.execution.failed`, `session.deleted`, `mcp.status.changed`. Кнопка **Refresh** и открытие панели перечитывают состояние вручную.
+
+## Установка
+
+```bash
+git clone https://github.com/ckotch47/opencode-notifications.git \
+  ~/.config/opencode/plugins/opencode-notifications
+```
+
+Перезапустите Desktop или **Settings → Extensions → Plugins → `opencode-notifications` → Reload**.
+
+Открыть: `/inbox`, иконка в titlebar или пункт **Notifications** в меню «+».
+
+## Ограничения
+
+- Пока только Desktop (GUI-плагин).
+- Учитываются только серверы, которые приложение уже показывает.
+- Нет настроек порогов и отдельного списка «прочитано»: список отражает текущее состояние.
+
+## Разработка
+
+```bash
+npm test
+```
+
+Тест проверяет агрегацию заявок, MCP-ошибок и упавших сессий на фейковом сервере.
+
+## Лицензия
+
+MIT. См. [LICENSE](LICENSE).

@@ -99,6 +99,25 @@ const ctx = {
   assert.ok(alerts.alerts.some((alert) => alert.detail.includes("boom")))
   assert.ok(alerts.alerts.some((alert) => alert.sessionID === "s2"))
 
+  const { readAlertIds, rememberReadAlerts, isUnread } = plugin.__test
+  const oldFailure = { id: "failed:sidecar:s-old:1", kind: "failed" }
+  const newFailure = { id: "failed:sidecar:s-new:2", kind: "failed" }
+  const approval = { id: "permission:sidecar:p1", kind: "permission" }
+  const mcp = { id: "mcp:sidecar:tracker", kind: "mcp" }
+  const persisted = JSON.stringify({ read: rememberReadAlerts(new Set(), [oldFailure], oldFailure.id) })
+  const restoredRead = readAlertIds(persisted)
+  assert.strictEqual(isUnread(oldFailure, restoredRead), false, "read historical failure remains dismissed after persistence")
+  assert.strictEqual(isUnread(newFailure, restoredRead), true, "new failure remains visible after an older one was read")
+  assert.strictEqual(isUnread(approval, restoredRead), true, "active approval cannot be dismissed")
+  assert.strictEqual(isUnread(mcp, restoredRead), true, "current MCP failure cannot be dismissed")
+  const bulkRead = new Set(rememberReadAlerts(restoredRead, [oldFailure, newFailure, approval, mcp]))
+  assert.strictEqual(isUnread(newFailure, bulkRead), false, "mark-all reads historical failures")
+  assert.strictEqual(isUnread(approval, bulkRead), true, "mark-all leaves active approvals visible")
+  assert.strictEqual(isUnread(mcp, bulkRead), true, "mark-all leaves current MCP failures visible")
+  const retained = rememberReadAlerts(new Set(), Array.from({ length: 510 }, (_, i) => ({ id: `failed:${i}`, kind: "failed" })))
+  assert.strictEqual(retained.length, 500, "read state has bounded retention")
+  assert.strictEqual(retained[0], "failed:10", "oldest read state is evicted first")
+
   const bellRead = plugin.__test.createTitlebarItem(ctx, [], () => {})
   const bellUnread = plugin.__test.createTitlebarItem(ctx, [{}, {}, {}], () => {})
   assert.strictEqual(bellRead.label, "")

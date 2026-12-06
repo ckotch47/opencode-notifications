@@ -8,7 +8,7 @@
 const { Command, MenuItem, Panel, Plugin, TitlebarItem } = require("@opencode/plugin/gui")
 const { Schema } = require("effect")
 const { createEffect, createSignal, onCleanup } = require("solid-js")
-const { EVENT_TYPES, collectAlerts, refreshAlerts } = require("../features/inbox/alerts.cjs")
+const { EVENT_TYPES, collectAlerts, refreshAlerts, readAlertIds, rememberReadAlerts, isUnread } = require("../features/inbox/alerts.cjs")
 const { BELL_ICON, bellIcon } = require("../shared/bell-icon.cjs")
 const { createTitlebarItem } = require("./titlebar-item.cjs")
 const { i18n, renderPanel } = require("../pages/inbox-panel.cjs")
@@ -38,27 +38,17 @@ module.exports = Plugin.define({
     const [status, setStatus] = createSignal({ alerts: [], errors: [], error: false, loading: true })
     const alerts = () => status().alerts
     const inbox = ctx.stores.inbox
-    const readIds = () => {
-      try {
-        const parsed = JSON.parse(inbox.value && inbox.value.data ? inbox.value.data : "{}")
-        return new Set(Array.isArray(parsed.read) ? parsed.read : [])
-      } catch {
-        return new Set()
-      }
-    }
+    const readIds = () => readAlertIds(inbox.value && inbox.value.data)
     const markRead = (id) => {
-      const ids = readIds()
-      ids.add(id)
-      inbox.set({ data: JSON.stringify({ read: [...ids].slice(-500) }) })
+      if (!alerts().some((alert) => alert.id === id && alert.kind === "failed")) return
+      inbox.set({ data: JSON.stringify({ read: rememberReadAlerts(readIds(), alerts(), id) }) })
     }
     const markAll = () => {
-      const ids = readIds()
-      for (const alert of alerts()) ids.add(alert.id)
-      inbox.set({ data: JSON.stringify({ read: [...ids].slice(-500) }) })
+      inbox.set({ data: JSON.stringify({ read: rememberReadAlerts(readIds(), alerts()) }) })
     }
     const unread = () => {
       const ids = readIds()
-      return alerts().filter((alert) => !ids.has(alert.id))
+      return alerts().filter((alert) => isUnread(alert, ids))
     }
     const controller = new AbortController()
     const started = new Set()
@@ -135,4 +125,7 @@ module.exports = Plugin.define({
 
 module.exports.default = module.exports
 module.exports.__esModule = true
-module.exports.__test = { collectAlerts, refreshAlerts, createTitlebarItem, renderPanel }
+module.exports.__test = {
+  collectAlerts, refreshAlerts, createTitlebarItem, renderPanel,
+  readAlertIds, rememberReadAlerts, isUnread,
+}

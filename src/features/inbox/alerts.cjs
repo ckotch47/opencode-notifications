@@ -8,6 +8,29 @@ const EVENT_TYPES = [
   "mcp.status.changed",
 ]
 
+const READ_RETENTION = 500
+
+function readAlertIds(data) {
+  try {
+    const parsed = JSON.parse(data || "{}")
+    return new Set(Array.isArray(parsed.read) ? parsed.read.filter((id) => typeof id === "string") : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function rememberReadAlerts(ids, alerts, id) {
+  const next = new Set(ids)
+  for (const alert of alerts) {
+    if (alert.kind === "failed" && (id === undefined || alert.id === id)) next.add(alert.id)
+  }
+  return [...next].slice(-READ_RETENTION)
+}
+
+function isUnread(alert, ids) {
+  return alert.kind !== "failed" || !ids.has(alert.id)
+}
+
 async function collectAlerts(ctx) {
   const alerts = []
   const errors = []
@@ -93,4 +116,4 @@ async function refreshAlerts(ctx, update) {
   }
 }
 
-module.exports = { EVENT_TYPES, collectAlerts, refreshAlerts }
+module.exports = { EVENT_TYPES, READ_RETENTION, readAlertIds, rememberReadAlerts, isUnread, collectAlerts, refreshAlerts }

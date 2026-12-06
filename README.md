@@ -42,3 +42,18 @@ npm test
 ## Лицензия
 
 MIT. См. [LICENSE](LICENSE).
+
+# Implementation layout
+
+The build writes the self-contained GUI bundle to `gui-experimental.cjs`;
+`src/app/titlebar-item.cjs` owns titlebar state presentation. The inbox alert
+collection/refresh use case lives in `src/features/inbox/alerts.cjs`; the custom
+titlebar bell asset/variant is in `src/shared/bell-icon.cjs`. This intentionally
+keeps the pilot to useful `app`, `features`, and `shared` boundaries rather than
+introducing empty FSD layers.
+
+The panel distinguishes initial loading, empty, partial source failures and
+total refresh failure. Refresh failures retain the previous alerts; retry is
+available through Refresh. The titlebar keeps its custom bell silhouette with
+an unread-only dot, while the numeric count label and translated accessible
+title communicate unread count.

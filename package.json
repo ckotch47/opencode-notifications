@@ -3,7 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "description": "Attention and MCP notifications for OpenCode Desktop",
-  "keywords": ["opencode", "opencode-plugin", "notifications", "inbox", "mcp"],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "notifications",
+    "inbox",
+    "mcp"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ckotch47/opencode-notifications.git"
@@ -12,7 +18,14 @@
     "./gui-experimental": "./gui-experimental.cjs"
   },
   "scripts": {
-    "test": "node test/notifications.test.cjs"
+    "build": "vite build",
+    "test": "npm run build && node test/notifications.test.cjs"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.5",
+    "solid-js": "1.9.17",
+    "vite": "6.4.6",
+    "vite-plugin-solid": "2.11.10"
   },
   "engines": {
     "node": ">=18"
